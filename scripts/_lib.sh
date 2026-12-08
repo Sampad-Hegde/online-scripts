@@ -488,6 +488,8 @@ pkg_for() {
                 *) echo lm-sensors ;;
             esac ;;
         stress-ng)   echo stress-ng ;;
+        memtester)   echo memtester ;;
+        gcc)         echo gcc ;;
         glmark2)     echo glmark2 ;;
         glmark2-es2-drm|glmark2-drm)
             case "$PKG" in apt) echo glmark2-drm ;; *) echo glmark2 ;; esac ;;

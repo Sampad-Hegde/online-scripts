@@ -48,9 +48,10 @@ done
 
 if [ "$LOAD" = "1" ]; then
     run_part cpu-load "DURATION=$DURATION"
+    run_part memory "DURATION=$DURATION"
     run_part "$GPU_PART" "DURATION=$DURATION"
 else
-    note "load tests skipped - re-run with LOAD=1 (adds ~$((DURATION * 2 / 60)) min):"
+    note "load tests skipped - re-run with LOAD=1 (adds ~$((DURATION * 3 / 60)) min):"
     note "  curl -fsSL $(os_url /all.sh) | sudo LOAD=1 sh"
 fi
 

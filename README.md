@@ -18,6 +18,7 @@ carrying USB sticks full of tools.
 | -------------- | --------------- |
 | `sysinfo.sh`   | system/BIOS/Secure Boot/TPM, CPU (cores, threads, base + turbo clock, cache, features), memory modules per slot (size, type, configured vs rated speed, manufacturer, part number), motherboard + chipset, SATA ports used/free, M.2 and PCIe slots (free or occupied), block devices, network adapters (driver, link, negotiated + maximum speed), GPUs, display outputs, **PCIe link width/gen vs capability**, all temperature and fan sensors |
 | `storage.sh`   | per drive: model, serial, firmware, capacity, SMART overall health, **lifespan left**, power-on hours, power cycles, data written/read, reallocated + pending sectors, temperature, sequential read speed, and a verdict |
+| `memory.sh`    | **deep RAM inspection & stress**: per-DIMM brand, DRAM die maker, rank, part/serial number, base JEDEC + **XMP 2.0/3.0 & AMD EXPO** overclock frequencies and primary timings (`CL-tRCD-tRP-tRAS`) via DMI + raw SPD EEPROM decode; **12-pass cold & hot pattern test** (address, checkerboard moving inversions, walking bits, sub-word, PRNG, modulo-20, row-hammer + bit-fade), multi-threaded STREAM bandwidth + random latency benchmark, **full sustained memory load soak** with DIMM/IMC thermals, EDAC ECC & MCE tracking, and a verdict |
 | `cpu-load.sh`  | loads every thread, samples temperature / clock / package power every second, reports **min, max, average and median**, idle baseline, heat soak, throttle events, an ASCII timeline and a cooling verdict |
 | `gpu-load.sh`  | same idea for any GPU (AMD / Intel / nouveau): temperature, hotspot, utilisation, clock, power, PCIe link under load |
 | `nvidia-gpu.sh` | **NVIDIA only, much deeper**: a real **VRAM pattern test** (run cold *and* hot), identity + VBIOS, the card's own temperature thresholds, **throttle-reason accounting** (power cap vs HW thermal vs power brake vs SW thermal, as a share of samples), fan ramp, memory clock, VRAM used, **ECC / retired pages / remapped rows**, **XID errors before and during the run**, PCIe link, and a verdict judged against the VBIOS limits |
@@ -45,6 +46,9 @@ curl -fsSL http://server:8080/sysinfo.sh | sudo sh
 
 # drive health - the thing that decides a purchase
 curl -fsSL http://server:8080/storage.sh | sudo sh
+
+# deep RAM inspection (DMI + SPD XMP/EXPO/CL), 12-pass test & full memory load soak
+curl -fsSL http://server:8080/memory.sh | sudo sh
 
 # 10 minute CPU burn-in with thermals
 curl -fsSL http://server:8080/cpu-load.sh | sudo DURATION=600 sh
@@ -76,6 +80,10 @@ as URL query parameters (`?duration=600`). The environment wins over the URL.
 | `LOAD_CMD` | unset | your own GPU burn command, e.g. `LOAD_CMD='gpu_burn 600'` (env only, never from the URL) |
 | `VRAM_TEST` | `1` | `0` skips the VRAM pattern test |
 | `VRAM_PCT` | `70` | share of *free* VRAM to pattern-test |
+| `MEM_PCT` | `75` | share of *available* RAM to pattern-test and load (`memory.sh`) |
+| `PASSES` | `1` | number of cold 12-pass pattern cycles (`memory.sh`) |
+| `FADE` | `5` | bit-fade / retention dwell seconds (`memory.sh`) |
+| `MEM_LOAD` | `1` | `0` skips the sustained full memory load soak (`memory.sh`) |
 | `INTERVAL` | `1` | seconds between samples |
 | `BASELINE` | `8` | seconds of idle measurement before loading |
 | `GPU` | `0` | which GPU index to test |
@@ -186,6 +194,7 @@ app/render.py          writes standalone script copies to a directory
 scripts/_lib.sh        tables, statistics, sparklines, sensors, package install
 scripts/sysinfo.sh     hardware inventory
 scripts/storage.sh     SMART health and wear
+scripts/memory.sh      deep RAM inventory (DMI + SPD XMP/EXPO/CL), 12-pass test & full load soak
 scripts/cpu-load.sh    CPU load + thermal test
 scripts/gpu-load.sh    GPU load + thermal test (any vendor)
 scripts/nvidia-gpu.sh  NVIDIA stress test: throttle reasons, ECC, XID
